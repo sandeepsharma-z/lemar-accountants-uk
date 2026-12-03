@@ -1,8 +1,7 @@
 import bcrypt from "bcryptjs";
-import type { RowDataPacket } from "mysql2";
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, createAdminToken } from "../../../lib/auth";
-import { ensureSchema, getPool } from "../../../lib/db";
+import { ensureSchema, getSql } from "../../../lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +13,13 @@ export async function POST(request: Request) {
     const password = String(body.password || "");
     if (!email || !password) return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
     await ensureSchema();
-    const [rows] = await getPool().execute<RowDataPacket[]>("SELECT email, password_hash, display_name FROM admin_users WHERE email = ? LIMIT 1", [email]);
+    const sql = getSql();
+    const rows = await sql<{ email: string; password_hash: string; display_name: string }>`
+      SELECT email, password_hash, display_name
+      FROM admin_users
+      WHERE email = ${email}
+      LIMIT 1
+    `;
     const admin = rows[0];
     if (!admin || !(await bcrypt.compare(password, admin.password_hash))) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });

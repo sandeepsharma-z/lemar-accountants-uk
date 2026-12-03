@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
-import type { RowDataPacket } from "mysql2";
-import { ensureSchema, getPool } from "./db";
+import { ensureSchema, getSql } from "./db";
 
 export type EmailSettings = {
   enabled: boolean;
@@ -41,15 +40,30 @@ function decryptEmailPassword(value: string | null) {
 
 export async function getEmailSettings(): Promise<EmailSettings & { hasPassword: boolean }> {
   await ensureSchema();
-  const [rows] = await getPool().query<RowDataPacket[]>(`
-    SELECT enabled, smtp_host AS smtpHost, smtp_port AS smtpPort, smtp_secure AS smtpSecure,
-      smtp_user AS smtpUser, smtp_password_encrypted AS smtpPasswordEncrypted,
-      notification_email AS notificationEmail, additional_notification_email AS additionalNotificationEmail,
-      reply_to_email AS replyToEmail,
-      sender_name AS senderName, customer_subject AS customerSubject,
-      customer_message AS customerMessage
+  const sql = getSql();
+  const rows = await sql<{
+    enabled: boolean;
+    smtpHost: string;
+    smtpPort: number;
+    smtpSecure: boolean;
+    smtpUser: string;
+    smtpPasswordEncrypted: string | null;
+    notificationEmail: string;
+    additionalNotificationEmail: string;
+    replyToEmail: string;
+    senderName: string;
+    customerSubject: string;
+    customerMessage: string;
+  }>`
+    SELECT enabled, smtp_host AS "smtpHost", smtp_port AS "smtpPort",
+      smtp_secure AS "smtpSecure", smtp_user AS "smtpUser",
+      smtp_password_encrypted AS "smtpPasswordEncrypted",
+      notification_email AS "notificationEmail",
+      additional_notification_email AS "additionalNotificationEmail",
+      reply_to_email AS "replyToEmail", sender_name AS "senderName",
+      customer_subject AS "customerSubject", customer_message AS "customerMessage"
     FROM email_settings WHERE id = 1 LIMIT 1
-  `);
+  `;
   const row = rows[0];
   if (!row) throw new Error("Email settings are unavailable");
   return {

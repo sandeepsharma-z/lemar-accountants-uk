@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "../../../lib/auth";
 import { encryptEmailPassword, getEmailSettings } from "../../../lib/email-settings";
-import { ensureSchema, getPool } from "../../../lib/db";
+import { ensureSchema, getSql } from "../../../lib/db";
 import { sendEmailSettingsTest } from "../../../lib/mailer";
 
 export const runtime = "nodejs";
@@ -43,16 +43,30 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Enter the mailbox password before enabling email delivery." }, { status: 400 });
     }
     await ensureSchema();
+    const sql = getSql();
     if (smtpPassword) {
-      await getPool().execute(
-        "UPDATE email_settings SET enabled=?, smtp_host=?, smtp_port=?, smtp_secure=?, smtp_user=?, smtp_password_encrypted=?, notification_email=?, additional_notification_email=?, reply_to_email=?, sender_name=?, customer_subject=?, customer_message=? WHERE id=1",
-        [enabled, smtpHost, smtpPort, smtpSecure, smtpUser, encryptEmailPassword(smtpPassword), notificationEmail, additionalNotificationEmail, replyToEmail, senderName, customerSubject, customerMessage],
-      );
+      await sql`
+        UPDATE email_settings SET enabled = ${enabled}, smtp_host = ${smtpHost},
+          smtp_port = ${smtpPort}, smtp_secure = ${smtpSecure}, smtp_user = ${smtpUser},
+          smtp_password_encrypted = ${encryptEmailPassword(smtpPassword)},
+          notification_email = ${notificationEmail},
+          additional_notification_email = ${additionalNotificationEmail},
+          reply_to_email = ${replyToEmail}, sender_name = ${senderName},
+          customer_subject = ${customerSubject}, customer_message = ${customerMessage},
+          updated_at = NOW()
+        WHERE id = 1
+      `;
     } else {
-      await getPool().execute(
-        "UPDATE email_settings SET enabled=?, smtp_host=?, smtp_port=?, smtp_secure=?, smtp_user=?, notification_email=?, additional_notification_email=?, reply_to_email=?, sender_name=?, customer_subject=?, customer_message=? WHERE id=1",
-        [enabled, smtpHost, smtpPort, smtpSecure, smtpUser, notificationEmail, additionalNotificationEmail, replyToEmail, senderName, customerSubject, customerMessage],
-      );
+      await sql`
+        UPDATE email_settings SET enabled = ${enabled}, smtp_host = ${smtpHost},
+          smtp_port = ${smtpPort}, smtp_secure = ${smtpSecure}, smtp_user = ${smtpUser},
+          notification_email = ${notificationEmail},
+          additional_notification_email = ${additionalNotificationEmail},
+          reply_to_email = ${replyToEmail}, sender_name = ${senderName},
+          customer_subject = ${customerSubject}, customer_message = ${customerMessage},
+          updated_at = NOW()
+        WHERE id = 1
+      `;
     }
     return NextResponse.json({ ok: true, hasPassword: Boolean(smtpPassword || current.hasPassword) });
   } catch (error) {

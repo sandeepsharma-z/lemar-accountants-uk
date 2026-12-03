@@ -11,10 +11,10 @@
   "dependencies": {
     "@fontsource/cormorant-garamond": "latest",
     "@fontsource/montserrat": "latest",
+    "@netlify/database": "^2.0.4",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.18",
     "lucide-react": "latest",
-    "mysql2": "^3.24.6",
     "next": "latest",
     "nodemailer": "^10.6.1",
     "react": "latest",
