@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE, createAdminToken } from "../../../lib/auth";
-import { ensureSchema, getSql } from "../../../lib/db";
+import { dbQuery, ensureSchema } from "../../../lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,8 +13,7 @@ export async function POST(request: Request) {
     const password = String(body.password || "");
     if (!email || !password) return NextResponse.json({ error: "Email and password are required." }, { status: 400 });
     await ensureSchema();
-    const sql = getSql();
-    const rows = await sql<{ email: string; password_hash: string; display_name: string }>`
+    const rows = await dbQuery<{ email: string; password_hash: string; display_name: string }>`
       SELECT email, password_hash, display_name
       FROM admin_users
       WHERE email = ${email}

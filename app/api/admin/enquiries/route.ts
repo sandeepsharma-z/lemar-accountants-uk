@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "../../../lib/auth";
-import { ensureSchema, getSql } from "../../../lib/db";
+import { dbQuery, ensureSchema } from "../../../lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,8 +11,7 @@ function clean(value: unknown, max = 500) { return String(value ?? "").trim().sl
 export async function GET() {
   if (!(await authorised())) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   await ensureSchema();
-  const sql = getSql();
-  const rows = await sql`
+  const rows = await dbQuery`
     SELECT id, enquiry_type AS "enquiryType", full_name AS "fullName", phone, email,
       service, source_page AS "sourcePage", message, status,
       admin_email_status AS "adminEmailStatus",
@@ -33,8 +32,7 @@ export async function PATCH(request: Request) {
   const service = clean(body.service || "General enquiry", 190), message = clean(body.message, 5000);
   if (!id || !fullName || !phone || !email.includes("@")) return NextResponse.json({ error: "Please complete all required fields." }, { status: 400 });
   await ensureSchema();
-  const sql = getSql();
-  const updated = await sql<{ id: number }>`
+  const updated = await dbQuery<{ id: number }>`
     UPDATE enquiries
     SET full_name = ${fullName}, phone = ${phone}, email = ${email},
       service = ${service}, message = ${message || null}, status = ${status},
@@ -51,8 +49,7 @@ export async function DELETE(request: Request) {
   const id = Number(new URL(request.url).searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "Invalid enquiry." }, { status: 400 });
   await ensureSchema();
-  const sql = getSql();
-  const deleted = await sql<{ id: number }>`DELETE FROM enquiries WHERE id = ${id} RETURNING id`;
+  const deleted = await dbQuery<{ id: number }>`DELETE FROM enquiries WHERE id = ${id} RETURNING id`;
   if (!deleted.length) return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

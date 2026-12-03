@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureSchema, getSql } from "../../lib/db";
+import { dbQuery, ensureSchema } from "../../lib/db";
 import { sendEnquiryEmails } from "../../lib/mailer";
 
 export const runtime = "nodejs";
@@ -30,10 +30,9 @@ export async function POST(request: Request) {
     }
     await ensureSchema();
     const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    const sql = getSql();
     let enquiryId: number;
     try {
-      const inserted = await sql<{ id: number }>`
+      const inserted = await dbQuery<{ id: number }>`
         INSERT INTO enquiries (
           enquiry_type, full_name, phone, email, submission_key, service,
           source_page, message, ip_address, user_agent
@@ -58,7 +57,7 @@ export async function POST(request: Request) {
       console.error("Enquiry saved but email delivery failed", mailError);
       delivery = { adminStatus: "failed", customerStatus: "failed", error: mailError instanceof Error ? mailError.message.slice(0, 2000) : "Email delivery failed" };
     }
-    await sql`
+    await dbQuery`
       UPDATE enquiries
       SET admin_email_status = ${delivery.adminStatus},
           customer_email_status = ${delivery.customerStatus},

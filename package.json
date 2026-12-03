@@ -11,7 +11,7 @@
   "dependencies": {
     "@fontsource/cormorant-garamond": "latest",
     "@fontsource/montserrat": "latest",
-    "@netlify/database": "^2.0.4",
+    "@neondatabase/serverless": "^1.2.2",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.18",
     "lucide-react": "latest",

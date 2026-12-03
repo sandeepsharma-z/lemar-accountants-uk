@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "../../../lib/auth";
 import { encryptEmailPassword, getEmailSettings } from "../../../lib/email-settings";
-import { ensureSchema, getSql } from "../../../lib/db";
+import { dbQuery, ensureSchema } from "../../../lib/db";
 import { sendEmailSettingsTest } from "../../../lib/mailer";
 
 export const runtime = "nodejs";
@@ -43,9 +43,8 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Enter the mailbox password before enabling email delivery." }, { status: 400 });
     }
     await ensureSchema();
-    const sql = getSql();
     if (smtpPassword) {
-      await sql`
+      await dbQuery`
         UPDATE email_settings SET enabled = ${enabled}, smtp_host = ${smtpHost},
           smtp_port = ${smtpPort}, smtp_secure = ${smtpSecure}, smtp_user = ${smtpUser},
           smtp_password_encrypted = ${encryptEmailPassword(smtpPassword)},
@@ -57,7 +56,7 @@ export async function PATCH(request: Request) {
         WHERE id = 1
       `;
     } else {
-      await sql`
+      await dbQuery`
         UPDATE email_settings SET enabled = ${enabled}, smtp_host = ${smtpHost},
           smtp_port = ${smtpPort}, smtp_secure = ${smtpSecure}, smtp_user = ${smtpUser},
           notification_email = ${notificationEmail},

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ensureSchema, getSql } from "../../lib/db";
+import { dbQuery, ensureSchema } from "../../lib/db";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     await ensureSchema();
-    await getSql()`SELECT 1`;
+    await dbQuery`SELECT 1`;
     return NextResponse.json({ ok: true, database: "connected" });
   } catch (error) {
     console.error("Database health check failed", error);

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { ensureSchema, getSql } from "./db";
+import { dbQuery, ensureSchema } from "./db";
 
 export type EmailSettings = {
   enabled: boolean;
@@ -40,8 +40,7 @@ function decryptEmailPassword(value: string | null) {
 
 export async function getEmailSettings(): Promise<EmailSettings & { hasPassword: boolean }> {
   await ensureSchema();
-  const sql = getSql();
-  const rows = await sql<{
+  const rows = await dbQuery<{
     enabled: boolean;
     smtpHost: string;
     smtpPort: number;
